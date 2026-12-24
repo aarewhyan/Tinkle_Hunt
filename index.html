@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OPERATION: MIDNIGHT DOSSIER // CLASSIFIED CTF</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 100vh;
+      padding-bottom: 120px; /* Prevents fixed corner help widget from covering content */
+    }
+
+    /* Responsive fluid typography */
+    .fluid-h1 {
+      font-size: clamp(1.5rem, 5vw, 2.25rem);
+      line-height: 1.2;
+    }
+    .fluid-h2 {
+      font-size: clamp(1.25rem, 4.2vw, 1.65rem);
+      line-height: 1.25;
+    }
+    .fluid-christmas {
+      font-size: clamp(1.75rem, 6vw, 2.75rem);
+      line-height: 1.15;
+    }
+
+    /* Prevent iOS Safari auto-zoom on focus */
+    input[type="text"] {
+      font-size: 16px !important;
+    }
+
+    /* Touch-friendly minimum tap targets */
+    .tap-target {
+      min-height: 46px;
+      touch-action: manipulation;
+    }
+
+    /* Persistent Corner Handler Help Widget */
+    .handler-comms-widget {
+      position: fixed;
+      right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 9999;
+      max-width: calc(100vw - 24px);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 14px rgba(16, 185, 129, 0.18);
+    }
+
+    @media (max-width: 560px) {
+      .handler-comms-widget {
+        right: 12px;
+        left: 12px;
+        margin: 0 auto;
+        width: fit-content;
+      }
+      .flag-input-group {
+        flex-direction: column;
+      }
+      .flag-input-group button {
+        width: 100%;
+      }
+    }
+
+    /* Festive Christmas Victory Banner Glow */
+    .christmas-banner {
+      background:
+        radial-gradient(circle at top right, rgba(220, 38, 38, 0.22), transparent 55%),
+        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.22), transparent 55%),
+        linear-gradient(135deg, rgba(69, 10, 10, 0.72) 0%, rgba(15, 23, 42, 0.94) 50%, rgba(6, 78, 59, 0.65) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow:
+        0 0 32px rgba(220, 38, 38, 0.18),
+        0 0 24px rgba(251, 191, 36, 0.12),
+        inset 0 1px 0 rgba(254, 243, 199, 0.15);
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.35s ease-out forwards;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .status-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    /* Fullscreen Canvas for Victory Snow + Confetti */
+    #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Victory Celebration Canvas (Festive Confetti + Gentle Falling Snow) -->
+  <canvas id="celebration-canvas" class="hidden"></canvas>
+
+  <!-- Main Application Shell -->
+  <div class="relative z-10 max-w-3xl mx-auto px-3 sm:px-4 py-5 sm:py-10">
+
+    <!-- =========================================================
+         TOP HUD BAR (Visible during active mission)
+         ========================================================= -->
+    <header id="hud-bar" class="hidden mb-5 sm:mb-6 rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md p-3.5 sm:p-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 mb-3 border-b border-slate-800/80">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 status-dot shrink-0"></span>
+          <span class="font-mono text-xs sm:text-sm font-bold tracking-wider text-slate-200 uppercase">
+            Operation: Midnight Dossier
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs">
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-amber-400">
+            <span class="text-slate-500">TIME</span>
+            <span id="hud-timer" class="font-bold">00:00</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+            <span class="text-slate-500">HINTS</span>
+            <span id="hud-hints" class="font-bold text-amber-300">0</span>
+          </div>
+          <button id="reset-btn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-700/80 text-slate-400 hover:text-red-400 hover:border-red-500/40 hover:bg-red-950/30 active:scale-95 transition cursor-pointer">
+            Reset Mission
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Stage Progress Pills -->
+      <nav aria-label="Mission Stages" id="stage-pills" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+        <!-- Populated dynamically by JS -->
+      </nav>
+    </header>
+
+    <!-- =========================================================
+         SCREEN 1: INTRO / MISSION BRIEFING
+         ========================================================= -->
+    <section id="intro-screen" class="rounded-3xl border border-slate-800 bg-slate-900/90 backdrop-blur-md p-5 sm:p-10 shadow-2xl animate-fade-up">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-400 font-mono text-xs font-semibold tracking-widest uppercase mb-5">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        TOP SECRET // CLEARANCE REQUIRED
+      </div>
+
+      <h1 class="fluid-h1 font-mono font-bold tracking-tight text-white mb-3">
+        OPERATION: <span class="text-amber-400">MIDNIGHT DOSSIER</span>
+      </h1>
+
+      <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+        Agent, a classified dossier has vanished and its trail is locked behind <strong class="text-white">5 encrypted checkpoints</strong>.
+        No coding is required—just sharp observation, deduction, and whatever tools you can pull up in your browser.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+          <div class="font-mono text-xs text-emerald-400 uppercase tracking-wider mb-1">01 // Format</div>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Enter answers as <code class="font-mono text-amber-300">FLAG{word}</code> or just <code class="font-mono text-amber-300">word</code>.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+          <div class="font-mono text-xs text-emerald-400 uppercase tracking-wider mb-1">02 // Field Tools</div>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Google, maps, and cipher decoders are 100% fair game.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+          <div class="font-mono text-xs text-emerald-400 uppercase tracking-wider mb-1">03 // Intel Support</div>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Each stage includes 2 progressive hints if you hit a wall.
+          </p>
+        </div>
+      </div>
+
+      <button id="begin-mission-btn" type="button" class="tap-target w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-mono font-bold text-sm tracking-wider uppercase transition shadow-lg shadow-amber-500/20 cursor-pointer">
+        <span>Begin Mission</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: ACTIVE STAGE CARD
+         ========================================================= -->
+    <main id="stage-screen" class="hidden rounded-3xl border border-slate-800 bg-slate-900/90 backdrop-blur-md p-5 sm:p-8 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <span id="stage-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 font-mono text-xs text-amber-400 tracking-wider uppercase">
+          STAGE 01 OF 05
+        </span>
+        <span id="stage-status-pill" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/40 font-mono text-xs text-emerald-400 uppercase">
+          ✓ Declassified
+        </span>
+      </div>
+
+      <h2 id="stage-title" class="fluid-h2 font-mono font-bold text-white mb-4">
+        The Intercepted Memo
+      </h2>
+
+      <!-- Brief Field Note -->
+      <div class="mb-4 rounded-xl border border-slate-800/90 bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="font-mono text-emerald-400 font-semibold">FIELD NOTE:</span>
+        <span>Google is fair game. Enter answers as <code class="font-mono text-amber-300">FLAG{answer}</code> or just <code class="font-mono text-amber-300">answer</code>.</span>
+      </div>
+
+      <!-- Formatted Briefing / Clue Container -->
+      <div id="stage-briefing" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-6 text-slate-300 text-sm sm:text-base leading-relaxed space-y-4 mb-6 break-words">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Flag Submission Form -->
+      <form id="flag-form" class="space-y-3 mb-6" autocomplete="off">
+        <label for="flag-input" class="block font-mono text-xs uppercase tracking-wider text-slate-400">
+          Enter Decrypted Flag
+        </label>
+        <div class="flag-input-group flex flex-col sm:flex-row gap-3">
+          <input
+            id="flag-input"
+            type="text"
+            placeholder="FLAG{answer} or answer"
+            class="tap-target flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-base text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition"
+          />
+          <button
+            id="submit-flag-btn"
+            type="submit"
+            class="tap-target px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-mono font-bold text-sm tracking-wider uppercase transition shadow-lg shadow-emerald-500/20 cursor-pointer shrink-0"
+          >
+            Submit Flag
+          </button>
+        </div>
+
+        <!-- Inline Feedback Message -->
+        <div id="feedback-box" class="hidden rounded-xl px-4 py-2.5 font-mono text-xs sm:text-sm font-semibold"></div>
+      </form>
+
+      <!-- Already Solved Banner (when reviewing a completed stage) -->
+      <div id="solved-banner" class="hidden mb-6 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="font-mono text-xs sm:text-sm text-emerald-300">
+          Captured Flag: <span id="solved-flag-value" class="font-bold text-emerald-200"></span>
+        </div>
+        <button id="next-stage-btn" type="button" class="tap-target px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-mono font-bold text-xs uppercase tracking-wider transition cursor-pointer">
+          Proceed to Next Stage →
+        </button>
+      </div>
+
+      <!-- Progressive Hint System -->
+      <div class="border-t border-slate-800/90 pt-5">
+        <div class="font-mono text-xs uppercase tracking-wider text-slate-400 mb-3">
+          Field Intelligence // Hints
+        </div>
+        <div class="flex flex-col sm:flex-row flex-wrap gap-3 mb-4">
+          <button
+            id="hint1-btn"
+            type="button"
+            class="tap-target px-4 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-300 font-mono text-xs font-semibold transition cursor-pointer"
+          >
+            Reveal Hint 1 (Gentle Nudge)
+          </button>
+          <button
+            id="hint2-btn"
+            type="button"
+            disabled
+            class="tap-target px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/50 text-slate-500 font-mono text-xs font-semibold transition cursor-not-allowed"
+          >
+            Reveal Hint 2 (Direct Hint)
+          </button>
+        </div>
+
+        <!-- Revealed Hints Display -->
+        <div id="hints-container" class="space-y-3"></div>
+      </div>
+    </main>
+
+    <!-- =========================================================
+         SCREEN 3: VICTORY SCREEN & FESTIVE MERRY CHRISTMAS FINALE
+         ========================================================= -->
+    <section id="victory-screen" class="hidden rounded-3xl border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md p-5 sm:p-10 shadow-2xl animate-fade-up">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-mono text-xs font-semibold tracking-widest uppercase mb-4">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 status-dot"></span>
+        VAULT UNLOCKED // MISSION ACCOMPLISHED
+      </div>
+
+      <h2 class="fluid-h1 font-mono font-bold text-white mb-2">
+        DOSSIER <span class="text-emerald-400">SECURED</span>
+      </h2>
+      <p class="text-slate-300 text-sm sm:text-base mb-6">
+        Outstanding work, Agent. You cracked all 5 layers of Operation: Midnight Dossier and unlocked the vault.
+      </p>
+
+      <!-- PROMINENT FESTIVE MERRY CHRISTMAS CELEBRATION BANNER -->
+      <div class="christmas-banner relative overflow-hidden rounded-2xl p-5 sm:p-7 mb-6 text-center">
+        <div class="flex items-center justify-center gap-2.5 text-lg sm:text-2xl mb-2" aria-hidden="true">
+          <span>❄️</span>
+          <span>🎄</span>
+          <span>✨</span>
+          <span>🎅</span>
+          <span>❄️</span>
+        </div>
+
+        <h3 class="fluid-christmas font-bold tracking-tight bg-gradient-to-r from-red-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent mb-2">
+          Merry Christmas!
+        </h3>
+
+        <p class="text-amber-100/90 text-sm sm:text-base leading-relaxed max-w-xl mx-auto mb-4">
+          May your holidays be filled with warmth, laughter, good company, and zero unsolved mysteries.
+          Thank you for playing—here’s to a joyful season and an unforgettable year ahead!
+        </p>
+
+        <!-- Customizable Personal Reward / Holiday Note -->
+        <div id="custom-reward-box" class="rounded-xl border border-amber-400/35 bg-slate-950/65 px-4 py-3 text-left sm:text-center">
+          <div class="font-mono text-[11px] uppercase tracking-widest text-amber-400 mb-1">
+            🎁 Declassified Holiday Message
+          </div>
+          <p id="custom-reward-text" class="text-sm sm:text-base text-slate-100 font-medium"></p>
+        </div>
+      </div>
+
+      <!-- Mission Debrief Stats -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-center">
+          <div class="font-mono text-xs text-slate-400 uppercase tracking-wider mb-1">Total Time</div>
+          <div id="final-time" class="font-mono text-xl sm:text-2xl font-bold text-amber-400">00:00</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-center">
+          <div class="font-mono text-xs text-slate-400 uppercase tracking-wider mb-1">Hints Used</div>
+          <div id="final-hints" class="font-mono text-xl sm:text-2xl font-bold text-amber-300">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-center">
+          <div class="font-mono text-xs text-slate-400 uppercase tracking-wider mb-1">Agent Rank</div>
+          <div id="final-rank" class="font-mono text-lg sm:text-xl font-bold text-emerald-400">Ghost Operative</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="play-again-btn" type="button" class="tap-target w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-mono font-bold text-sm tracking-wider uppercase transition shadow-lg shadow-amber-500/20 cursor-pointer">
+          Play Again / Reset Mission
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =========================================================
+       PERSISTENT HANDLER COMMS HELP WIDGET (ALWAYS VISIBLE)
+       ========================================================= -->
+  <aside aria-label="Handler Help Contact" class="handler-comms-widget rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-200">
+    <div class="flex items-start gap-2.5">
+      <span class="w-2 h-2 mt-1.5 rounded-full bg-emerald-400 status-dot shrink-0"></span>
+      <p class="leading-snug font-sans">
+        For help contact
+        <a href="tel:+919696717817" class="font-mono font-bold text-emerald-400 hover:text-emerald-300 underline decoration-emerald-500/50 underline-offset-2 whitespace-nowrap">
+          +91 9696717817
+        </a>
+        and say
+        <span class="font-mono font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 rounded px-1.5 py-0.5 whitespace-nowrap">'vastahghuniya'</span>
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    /* =========================================================================
+       CUSTOMIZABLE HOLIDAY REWARD / PERSONAL NOTE
+       Edit this message to personalize your friend's victory gift or note!
+       ========================================================================= */
+    const CUSTOM_REWARD = "Mission complete! Screenshot this screen and send it to me to claim your Christmas treat & bragging rights!";
+
+    /* =========================================================================
+       OFFLINE-SAFE ANSWER ENCODING (+3 charCode shift)
+       ========================================================================= */
+    function encodeAnswer(str) {
+      return Array.from(str)
+        .map((c) => String.fromCharCode(c.charCodeAt(0) + 3))
+        .join("");
+    }
+
+    /**
+     * Normalizes user input:
+     * - trims leading/trailing whitespace
+     * - converts to lowercase
+     * - strips optional outer "flag{" and "}" wrapper
+     * - removes internal spaces
+     */
+    function normalizeFlag(raw) {
+      let cleaned = String(raw || "").trim().toLowerCase();
+      if (cleaned.startsWith("flag{") && cleaned.endsWith("}")) {
+        cleaned = cleaned.slice(5, -1);
+      }
+      return cleaned.replace(/\s+/g, "");
+    }
+
+    /* =========================================================================
+       MISSION STAGES DATA (5 EXACT STAGES)
+       ========================================================================= */
+    const STAGES = [
+      {
+        id: 1,
+        title: "The Intercepted Memo",
+        encodedTarget: "hfkr",
+        hint1: "Each pair of numbers points to a specific line and word in the memo.",
+        hint2: "The extracted words form a riddle: \"speak without mouth, hear without ears.\"",
+        briefingHTML: `
+          <p>An informant left a hurried note at a café along with six numbers scribbled on the back of a receipt:</p>
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-amber-300 text-center font-bold tracking-wider text-sm sm:text-base">
+            1.2 &nbsp;|&nbsp; 2.6 &nbsp;|&nbsp; 3.3 &nbsp;|&nbsp; 4.4 &nbsp;|&nbsp; 5.3 &nbsp;|&nbsp; 6.7
+          </div>
+          <p>Read the memo, extract the hidden message, and answer what it asks to get Stage 1's flag (<code class="font-mono text-emerald-400">FLAG{word}</code>):</p>
+          <ol class="list-decimal list-inside space-y-1.5 rounded-xl border border-slate-800 bg-slate-900/80 p-4 font-mono text-xs sm:text-sm text-slate-200">
+            <li>Never speak openly inside the lobby.</li>
+            <li>Our contact vanished at midnight without warning.</li>
+            <li>Keep your mouth closed around strangers.</li>
+            <li>Wait until you hear the signal.</li>
+            <li>Slip away without checking your watch.</li>
+            <li>Remember that empty hallways still have ears.</li>
+          </ol>
+        `,
+      },
+      {
+        id: 2,
+        title: "The Encrypted Callsign",
+        encodedTarget: "pludjh",
+        hint1: "Both halves of the footnote matter: one names the cipher, the other gives a number.",
+        hint2: "Look up the date of the Ides of March (15) and use an online Caesar cipher decoder with shift 15.",
+        briefingHTML: `
+          <p>Good—you're in. Our signal team intercepted the suspect's encrypted callsign:</p>
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-amber-300 text-center font-bold tracking-[0.25em] text-lg sm:text-xl">
+            BXGPVT
+          </div>
+          <p>There were no decryption instructions, just a single cryptic footnote attached to the file:</p>
+          <blockquote class="border-l-2 border-emerald-400 pl-4 py-1 italic text-slate-200">
+            "Ask Julius, and beware the Ides of March."
+          </blockquote>
+          <p>Crack the callsign to unlock Stage 2 (<code class="font-mono text-emerald-400">FLAG{word}</code>).</p>
+        `,
+      },
+      {
+        id: 3,
+        title: "The Paper Trail",
+        encodedTarget: "khoshu",
+        hint1: "Figure out both cities first, then search each city's 3-letter IATA airport code.",
+        hint2: "Finland's capital is Helsinki (HEL); Western Australia's capital is Perth (PER).",
+        briefingHTML: `
+          <p>The suspect fled on a two-leg commercial itinerary, and their boarding pass only printed the standard <strong class="text-white">3-letter airport codes</strong>—smashed together into a single word that reveals who helped them inside the agency.</p>
+          <ul class="space-y-2 rounded-xl border border-slate-800 bg-slate-900/80 p-4 text-sm text-slate-200">
+            <li><span class="font-mono text-amber-400 font-bold">Leg 1:</span> Departed from the capital of Finland.</li>
+            <li><span class="font-mono text-amber-400 font-bold">Leg 2:</span> Landed in the capital of Western Australia.</li>
+          </ul>
+          <p>Combine both airport codes in order to find Stage 3's flag (<code class="font-mono text-emerald-400">FLAG{word}</code>).</p>
+        `,
+      },
+      {
+        id: 4,
+        title: "The Dead Drop",
+        encodedTarget: "exqnhu",
+        hint1: "Search who Mendeleev is—those five numbers are on his most famous chart.",
+        hint2: "Look up the chemical symbols for atomic numbers 5, 92, 7, 19, and 68.",
+        briefingHTML: `
+          <p>Inside the suspect's locker, we found a torn slip of paper revealing where the stolen dossier is hidden—written purely as five numbers:</p>
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-amber-300 text-center font-bold tracking-widest text-base sm:text-lg">
+            5 &nbsp;-&nbsp; 92 &nbsp;-&nbsp; 7 &nbsp;-&nbsp; 19 &nbsp;-&nbsp; 68
+          </div>
+          <p>A sticky note stuck to the back simply says:</p>
+          <blockquote class="border-l-2 border-emerald-400 pl-4 py-1 italic text-slate-200">
+            "Mendeleev would know where to look."
+          </blockquote>
+          <p>Decode the hiding spot to claim Stage 4's flag (<code class="font-mono text-emerald-400">FLAG{word}</code>).</p>
+        `,
+      },
+      {
+        id: 5,
+        title: "The Vault Keypad",
+        encodedTarget: ":4<7",
+        hint1: "Start with 2 5 6 0 to cross out four digits, then test the two options left in 7 8 2 5.",
+        hint2: "7 must be the first digit (if 8 were second, 4 8 9 3 would end up with three right digits).",
+        briefingHTML: `
+          <p>You've tracked the dossier to the final door. The electronic keypad requires a <strong class="text-white">4-digit PIN with no repeated digits</strong>. Previous failed attempts left five diagnostic readouts on the screen:</p>
+          <ul class="space-y-2 rounded-xl border border-slate-800 bg-slate-900/80 p-4 text-xs sm:text-sm text-slate-200">
+            <li><code class="font-mono text-amber-300 font-bold mr-2">7 8 2 5</code> — 1 digit is right and in the right place.</li>
+            <li><code class="font-mono text-amber-300 font-bold mr-2">7 3 4 0</code> — 2 digits are right (1 in the right place, 1 in the wrong place).</li>
+            <li><code class="font-mono text-amber-300 font-bold mr-2">9 1 6 8</code> — 2 digits are right (1 in the right place, 1 in the wrong place).</li>
+            <li><code class="font-mono text-amber-300 font-bold mr-2">2 5 6 0</code> — Nothing is right.</li>
+            <li><code class="font-mono text-amber-300 font-bold mr-2">4 8 9 3</code> — 2 digits are right (1 in the right place, 1 in the wrong place).</li>
+          </ul>
+          <p>Deduce the exact 4-digit PIN (<code class="font-mono text-emerald-400">FLAG{0000}</code>) to open the vault and win the game.</p>
+        `,
+      },
+    ];
+
+    /* =========================================================================
+       STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+       ========================================================================= */
+    const STORAGE_KEY = "midnight_dossier_ctf_state_v2";
+
+    function createDefaultState() {
+      return {
+        started: false,
+        completed: false,
+        currentStageIndex: 0,
+        highestUnlockedIndex: 0,
+        solvedFlags: {},     // { 0: "FLAG{echo}", ... }
+        hintsRevealed: {},   // { 0: { h1: true, h2: false }, ... }
+        hintsUsedCount: 0,
+        elapsedSeconds: 0,
+      };
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return createDefaultState();
+        const parsed = JSON.parse(saved);
+        return { ...createDefaultState(), ...parsed };
+      } catch (err) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage quota errors in restricted environments
+      }
+    }
+
+    /* =========================================================================
+       DOM REFERENCES
+       ========================================================================= */
+    const hudBar = document.getElementById("hud-bar");
+    const hudTimer = document.getElementById("hud-timer");
+    const hudHints = document.getElementById("hud-hints");
+    const stagePills = document.getElementById("stage-pills");
+    const resetBtn = document.getElementById("reset-btn");
+
+    const introScreen = document.getElementById("intro-screen");
+    const beginMissionBtn = document.getElementById("begin-mission-btn");
+
+    const stageScreen = document.getElementById("stage-screen");
+    const stageBadge = document.getElementById("stage-badge");
+    const stageStatusPill = document.getElementById("stage-status-pill");
+    const stageTitle = document.getElementById("stage-title");
+    const stageBriefing = document.getElementById("stage-briefing");
+    const flagForm = document.getElementById("flag-form");
+    const flagInput = document.getElementById("flag-input");
+    const feedbackBox = document.getElementById("feedback-box");
+    const solvedBanner = document.getElementById("solved-banner");
+    const solvedFlagValue = document.getElementById("solved-flag-value");
+    const nextStageBtn = document.getElementById("next-stage-btn");
+    const hint1Btn = document.getElementById("hint1-btn");
+    const hint2Btn = document.getElementById("hint2-btn");
+    const hintsContainer = document.getElementById("hints-container");
+
+    const victoryScreen = document.getElementById("victory-screen");
+    const playAgainBtn = document.getElementById("play-again-btn");
+    const celebrationCanvas = document.getElementById("celebration-canvas");
+
+    /* =========================================================================
+       TIMER UTILITIES
+       ========================================================================= */
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (state.started && !state.completed) {
+          state.elapsedSeconds += 1;
+          hudTimer.textContent = formatTime(state.elapsedSeconds);
+          saveState();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    /* =========================================================================
+       RENDERING LOGIC
+       ========================================================================= */
+    function renderHUD() {
+      hudTimer.textContent = formatTime(state.elapsedSeconds);
+      hudHints.textContent = state.hintsUsedCount;
+
+      stagePills.innerHTML = "";
+      STAGES.forEach((stage, idx) => {
+        const isSolved = Boolean(state.solvedFlags[idx]);
+        const isUnlocked = idx <= state.highestUnlockedIndex;
+        const isActive = !state.completed && idx === state.currentStageIndex;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+
+        let classes = "tap-target flex items-center justify-center gap-1 py-2 px-1 rounded-xl font-mono text-xs font-semibold border transition ";
+        if (isActive) {
+          classes += "bg-amber-500/20 border-amber-400 text-amber-300 shadow-sm shadow-amber-500/20";
+        } else if (isSolved) {
+          classes += "bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25 active:scale-95 cursor-pointer";
+        } else if (isUnlocked) {
+          classes += "bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-800 active:scale-95 cursor-pointer";
+        } else {
+          classes += "bg-slate-950/60 border-slate-800/80 text-slate-600 cursor-not-allowed";
+          btn.disabled = true;
+        }
+
+        btn.className = classes;
+        btn.innerHTML = isSolved
+          ? `<span>✓</span><span>0${stage.id}</span>`
+          : isUnlocked
+          ? `<span>0${stage.id}</span>`
+          : `<span>🔒</span><span>0${stage.id}</span>`;
+
+        if (isUnlocked) {
+          btn.addEventListener("click", () => {
+            if (state.completed) return;
+            state.currentStageIndex = idx;
+            saveState();
+            renderApp();
+          });
+        }
+
+        stagePills.appendChild(btn);
+      });
+    }
+
+    function renderHints(stageIdx) {
+      const stage = STAGES[stageIdx];
+      const revealed = state.hintsRevealed[stageIdx] || { h1: false, h2: false };
+
+      if (revealed.h1) {
+        hint1Btn.disabled = true;
+        hint1Btn.className = "tap-target px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 text-amber-500/70 font-mono text-xs font-semibold cursor-default";
+        hint1Btn.textContent = "✓ Hint 1 Revealed";
+      } else {
+        hint1Btn.disabled = false;
+        hint1Btn.className = "tap-target px-4 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-300 font-mono text-xs font-semibold transition cursor-pointer";
+        hint1Btn.textContent = "Reveal Hint 1 (Gentle Nudge)";
+      }
+
+      if (revealed.h2) {
+        hint2Btn.disabled = true;
+        hint2Btn.className = "tap-target px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 text-amber-500/70 font-mono text-xs font-semibold cursor-default";
+        hint2Btn.textContent = "✓ Hint 2 Revealed";
+      } else if (revealed.h1) {
+        hint2Btn.disabled = false;
+        hint2Btn.className = "tap-target px-4 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-300 font-mono text-xs font-semibold transition cursor-pointer";
+        hint2Btn.textContent = "Reveal Hint 2 (Direct Hint)";
+      } else {
+        hint2Btn.disabled = true;
+        hint2Btn.className = "tap-target px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-slate-600 font-mono text-xs font-semibold cursor-not-allowed";
+        hint2Btn.textContent = "🔒 Reveal Hint 2 (Unlock Hint 1 First)";
+      }
+
+      hintsContainer.innerHTML = "";
+      if (revealed.h1) {
+        const box1 = document.createElement("div");
+        box1.className = "rounded-xl border border-amber-500/30 bg-amber-950/25 px-4 py-3 text-xs sm:text-sm text-amber-200 animate-fade-up";
+        box1.innerHTML = `<span class="font-mono font-bold text-amber-400 uppercase mr-1.5">Hint 1:</span>${stage.hint1}`;
+        hintsContainer.appendChild(box1);
+      }
+      if (revealed.h2) {
+        const box2 = document.createElement("div");
+        box2.className = "rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-3 text-xs sm:text-sm text-amber-100 animate-fade-up";
+        box2.innerHTML = `<span class="font-mono font-bold text-amber-300 uppercase mr-1.5">Hint 2:</span>${stage.hint2}`;
+        hintsContainer.appendChild(box2);
+      }
+    }
+
+    function renderStage() {
+      const idx = state.currentStageIndex;
+      const stage = STAGES[idx];
+      const isSolved = Boolean(state.solvedFlags[idx]);
+
+      stageBadge.textContent = `STAGE 0${stage.id} OF 0${STAGES.length}`;
+      stageTitle.textContent = stage.title;
+      stageBriefing.innerHTML = stage.briefingHTML;
+
+      feedbackBox.classList.add("hidden");
+      feedbackBox.textContent = "";
+      flagInput.value = "";
+
+      if (isSolved) {
+        stageStatusPill.classList.remove("hidden");
+        flagForm.classList.add("hidden");
+        solvedBanner.classList.remove("hidden");
+        solvedFlagValue.textContent = state.solvedFlags[idx];
+        nextStageBtn.textContent =
+          idx < STAGES.length - 1 ? "Proceed to Next Stage →" : "Open Vault →";
+      } else {
+        stageStatusPill.classList.add("hidden");
+        flagForm.classList.remove("hidden");
+        solvedBanner.classList.add("hidden");
+      }
+
+      renderHints(idx);
+    }
+
+    function getAgentRank(hintsUsed, elapsedSeconds) {
+      if (hintsUsed === 0 && elapsedSeconds <= 1200) return "Ghost Operative";
+      if (hintsUsed <= 2) return "Field Specialist";
+      if (hintsUsed <= 5) return "Shadow Analyst";
+      return "Rookie Agent";
+    }
+
+    function renderVictory() {
+      stopTimer();
+      document.getElementById("final-time").textContent = formatTime(state.elapsedSeconds);
+      document.getElementById("final-hints").textContent = state.hintsUsedCount;
+      document.getElementById("final-rank").textContent = getAgentRank(
+        state.hintsUsedCount,
+        state.elapsedSeconds
+      );
+      document.getElementById("custom-reward-text").textContent = CUSTOM_REWARD;
+      startHolidayCelebration();
+    }
+
+    function renderApp() {
+      if (!state.started) {
+        hudBar.classList.add("hidden");
+        introScreen.classList.remove("hidden");
+        stageScreen.classList.add("hidden");
+        victoryScreen.classList.add("hidden");
+        stopHolidayCelebration();
+        return;
+      }
+
+      hudBar.classList.remove("hidden");
+      introScreen.classList.add("hidden");
+      renderHUD();
+
+      if (state.completed) {
+        stageScreen.classList.add("hidden");
+        victoryScreen.classList.remove("hidden");
+        renderVictory();
+      } else {
+        victoryScreen.classList.add("hidden");
+        stageScreen.classList.remove("hidden");
+        stopHolidayCelebration();
+        renderStage();
+        startTimer();
+      }
+    }
+
+    /* =========================================================================
+       EVENT HANDLERS
+       ========================================================================= */
+    beginMissionBtn.addEventListener("click", () => {
+      state.started = true;
+      saveState();
+      renderApp();
+    });
+
+    flagForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const idx = state.currentStageIndex;
+      const stage = STAGES[idx];
+      const normalized = normalizeFlag(flagInput.value);
+
+      if (!normalized) {
+        showFeedback("error", "ACCESS DENIED // Please enter a flag before submitting.");
+        return;
+      }
+
+      if (encodeAnswer(normalized) === stage.encodedTarget) {
+        state.solvedFlags[idx] = `FLAG{${normalized}}`;
+        showFeedback("success", `ACCESS GRANTED // Flag verified: FLAG{${normalized}}`);
+
+        if (idx + 1 < STAGES.length) {
+          state.highestUnlockedIndex = Math.max(state.highestUnlockedIndex, idx + 1);
+          saveState();
+          renderHUD();
+          setTimeout(() => {
+            state.currentStageIndex = idx + 1;
+            saveState();
+            renderApp();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }, 800);
+        } else {
+          state.completed = true;
+          saveState();
+          setTimeout(() => {
+            renderApp();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }, 800);
+        }
+      } else {
+        showFeedback("error", "ACCESS DENIED // Incorrect flag. Check your deduction or use a hint.");
+        flagInput.classList.remove("animate-shake");
+        void flagInput.offsetWidth;
+        flagInput.classList.add("animate-shake");
+      }
+    });
+
+    function showFeedback(type, message) {
+      feedbackBox.classList.remove("hidden", "bg-red-950/60", "border-red-500/50", "text-red-300", "bg-emerald-950/60", "border-emerald-500/50", "text-emerald-300");
+      if (type === "error") {
+        feedbackBox.classList.add("border", "bg-red-950/60", "border-red-500/50", "text-red-300");
+      } else {
+        feedbackBox.classList.add("border", "bg-emerald-950/60", "border-emerald-500/50", "text-emerald-300");
+      }
+      feedbackBox.textContent = message;
+    }
+
+    nextStageBtn.addEventListener("click", () => {
+      if (state.currentStageIndex < STAGES.length - 1) {
+        state.currentStageIndex += 1;
+      } else {
+        state.completed = true;
+      }
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    hint1Btn.addEventListener("click", () => {
+      const idx = state.currentStageIndex;
+      if (!state.hintsRevealed[idx]) {
+        state.hintsRevealed[idx] = { h1: false, h2: false };
+      }
+      if (!state.hintsRevealed[idx].h1) {
+        state.hintsRevealed[idx].h1 = true;
+        state.hintsUsedCount += 1;
+        saveState();
+        renderHUD();
+        renderHints(idx);
+      }
+    });
+
+    hint2Btn.addEventListener("click", () => {
+      const idx = state.currentStageIndex;
+      if (state.hintsRevealed[idx] && state.hintsRevealed[idx].h1 && !state.hintsRevealed[idx].h2) {
+        state.hintsRevealed[idx].h2 = true;
+        state.hintsUsedCount += 1;
+        saveState();
+        renderHUD();
+        renderHints(idx);
+      }
+    });
+
+    function resetMission() {
+      stopTimer();
+      stopHolidayCelebration();
+      state = createDefaultState();
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    resetBtn.addEventListener("click", resetMission);
+    playAgainBtn.addEventListener("click", resetMission);
+
+    /* =========================================================================
+       FESTIVE VICTORY ANIMATION (CONFETTI + GENTLE FALLING SNOW)
+       ========================================================================= */
+    let celebrationAnimId = null;
+    let confettiParticles = [];
+    let snowParticles = [];
+
+    function resizeCelebrationCanvas() {
+      celebrationCanvas.width = window.innerWidth;
+      celebrationCanvas.height = window.innerHeight;
+    }
+
+    function startHolidayCelebration() {
+      if (celebrationAnimId) return;
+      celebrationCanvas.classList.remove("hidden");
+      resizeCelebrationCanvas();
+
+      const ctx = celebrationCanvas.getContext("2d");
+      const festiveColors = ["#ef4444", "#10b981", "#fbbf24", "#f8fafc", "#f59e0b"];
+
+      // Burst of festive confetti
+      confettiParticles = Array.from({ length: 85 }, () => ({
+        x: Math.random() * celebrationCanvas.width,
+        y: Math.random() * -celebrationCanvas.height * 0.8,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 4,
+        color: festiveColors[Math.floor(Math.random() * festiveColors.length)],
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: 1.8 + Math.random() * 2.6,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.14,
+      }));
+
+      // Continuous gentle falling snow
+      snowParticles = Array.from({ length: 65 }, () => ({
+        x: Math.random() * celebrationCanvas.width,
+        y: Math.random() * celebrationCanvas.height,
+        r: 1.2 + Math.random() * 2.6,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: 0.55 + Math.random() * 1.1,
+        opacity: 0.35 + Math.random() * 0.55,
+      }));
+
+      function animateCelebration() {
+        ctx.clearRect(0, 0, celebrationCanvas.width, celebrationCanvas.height);
+
+        // Draw gentle falling snow
+        snowParticles.forEach((s) => {
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.y > celebrationCanvas.height + 5) {
+            s.y = -5;
+            s.x = Math.random() * celebrationCanvas.width;
+          }
+          if (s.x > celebrationCanvas.width + 5) s.x = -5;
+          if (s.x < -5) s.x = celebrationCanvas.width + 5;
+
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(248, 250, 252, ${s.opacity})`;
+          ctx.fill();
+        });
+
+        // Draw festive confetti
+        confettiParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.angle += p.spin;
+          if (p.y > celebrationCanvas.height + 20) {
+            p.y = -15;
+            p.x = Math.random() * celebrationCanvas.width;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        celebrationAnimId = requestAnimationFrame(animateCelebration);
+      }
+
+      animateCelebration();
+    }
+
+    function stopHolidayCelebration() {
+      if (celebrationAnimId) {
+        cancelAnimationFrame(celebrationAnimId);
+        celebrationAnimId = null;
+      }
+      celebrationCanvas.classList.add("hidden");
+    }
+
+    window.addEventListener("resize", () => {
+      if (!celebrationCanvas.classList.contains("hidden")) {
+        resizeCelebrationCanvas();
+      }
+    });
+
+    /* =========================================================================
+       INITIALIZE APP ON LOAD
+       ========================================================================= */
+    window.addEventListener("load", () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
